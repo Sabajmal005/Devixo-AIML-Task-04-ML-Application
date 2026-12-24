@@ -4,6 +4,9 @@
 
 **Author:** Saba Ahmad
 
+**🌐 Live app:** <https://devixo-aiml-task-04-ml-application-akayhh5p7wtrk4zjhbovk5.streamlit.app/>  
+**Repository:** <https://github.com/hafizzohaibaslam/Devixo-AIML-Task-04-ML-Application>
+
 ---
 
 ## Project Objective
@@ -129,6 +132,10 @@ Bonus items of the task: ✅ prediction probability · ✅ feature importance (g
 ✅ model performance page · ✅ multiple model selection.
 
 ## Deployment
+The app is **live on Streamlit Community Cloud**: <https://devixo-aiml-task-04-ml-application-akayhh5p7wtrk4zjhbovk5.streamlit.app/>
+
+It was deployed with the steps below.
+
 **Streamlit Community Cloud (free):**
 1. Push this folder to a public GitHub repository (see below).
 2. Go to <https://share.streamlit.io> → **Create app** → *Deploy a public app from GitHub*.
@@ -146,7 +153,7 @@ docker run -p 8501:8501 hotel-cancel            # http://localhost:8501
 ```bash
 git init && git add . && git commit -m "Task 04: hotel cancellation prediction app"
 git branch -M main
-git remote add origin https://github.com/<your-username>/Devixo-AIML-Task-04-ML-Application.git
+git remote add origin https://github.com/hafizzohaibaslam/Devixo-AIML-Task-04-ML-Application.git
 git push -u origin main
 ```
 
