@@ -3,6 +3,11 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # app/ folder, for "common"
+
 from common import (ACTIONS, MONTHS, RISK_COLORS, explain_booking, footer, gauge, get_meta, get_models,
                     model_label, predict_bookings, risk_band, setup_page)
 

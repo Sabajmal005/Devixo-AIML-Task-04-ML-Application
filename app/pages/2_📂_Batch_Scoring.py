@@ -6,6 +6,11 @@ import pandas as pd
 import streamlit as st
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # app/ folder, for "common"
+
 from common import footer, get_data, get_meta, get_models, model_label, predict_bookings, setup_page
 
 setup_page("Batch Scoring", "📂")

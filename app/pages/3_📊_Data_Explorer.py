@@ -5,10 +5,14 @@ import pandas as pd
 import seaborn as sns
 import streamlit as st
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # app/ folder, for "common"
+
 from common import MONTHS, footer, get_data, setup_page
 
 setup_page("Data Explorer", "📊")
-alt.data_transformers.disable_max_rows()
 df = get_data()
 
 with st.sidebar:
@@ -80,10 +84,14 @@ with tab1:
 
 with tab2:
     c1, c2 = st.columns(2)
-    c1.altair_chart(alt.Chart(f[f["lead_time"] <= 500]).mark_bar(opacity=0.75).encode(
-        x=alt.X("lead_time:Q", bin=alt.Bin(step=20), title="Lead time (days)"),
-        y=alt.Y("count():Q", stack=None, title="Bookings"), color=alt.Color("status:N", scale=COLORS, title=None),
-        tooltip=["status", "count()"]).properties(height=300, title="Lead time by outcome"), width="stretch")
+    lt_bins = (f.loc[f["lead_time"] <= 500, "lead_time"] // 20 * 20).rename("bin")
+    hist = f.loc[lt_bins.index].assign(bin=lt_bins).groupby(["bin", "status"]).size().rename("bookings").reset_index()
+    c1.altair_chart(alt.Chart(hist).mark_bar(opacity=0.75).encode(
+        x=alt.X("bin:O", title="Lead time (days, 20-day bins)", axis=alt.Axis(values=list(range(0, 501, 60)), labelAngle=0)),
+        y=alt.Y("bookings:Q", stack=None, title="Bookings"),
+        color=alt.Color("status:N", scale=COLORS, title=None),
+        tooltip=["status", alt.Tooltip("bin:Q", title="from day"), "bookings"]).properties(
+        height=300, title="Lead time by outcome"), width="stretch")
     bins = pd.cut(f["lead_time"], [-1, 7, 30, 90, 180, 365, 800],
                   labels=["0-7", "8-30", "31-90", "91-180", "181-365", "365+"])
     lb = f.groupby(bins, observed=True)["is_canceled"].agg(["mean", "size"]).reset_index().rename(
@@ -93,10 +101,17 @@ with tab2:
         y=alt.Y("rate:Q", axis=alt.Axis(format="%"), title="Cancellation rate"),
         tooltip=["lead", alt.Tooltip("rate:Q", format=".1%"), "bookings"]).properties(
         height=300, title="The longer the lead time, the higher the risk"), width="stretch")
-    st.altair_chart(alt.Chart(f[f["average_daily_rate"] <= 350]).mark_boxplot(extent="min-max", size=28).encode(
-        x=alt.X("arrival_date_month:N", sort=MONTHS, title=None), y=alt.Y("average_daily_rate:Q", title="ADR (€)"),
-        color=alt.Color("hotel_type:N", title="Hotel"), xOffset="hotel_type:N").properties(
-        height=320, title="Price (average daily rate) by month and hotel"), width="stretch")
+    q = (f[f["average_daily_rate"] <= 350].groupby(["arrival_date_month", "hotel_type"])["average_daily_rate"]
+         .quantile([0.05, 0.25, 0.5, 0.75, 0.95]).unstack().reset_index())
+    q.columns = ["month", "hotel", "p5", "q1", "median", "q3", "p95"]
+    base = alt.Chart(q).encode(x=alt.X("month:N", sort=MONTHS, title=None), xOffset="hotel:N",
+                               color=alt.Color("hotel:N", title="Hotel"))
+    tip = ["month", "hotel"] + [alt.Tooltip(c, format=".0f") for c in ["p5", "q1", "median", "q3", "p95"]]
+    box = (base.mark_rule().encode(y=alt.Y("p5:Q", title="ADR (€)"), y2="p95:Q", tooltip=tip)
+           + base.mark_bar(size=14).encode(y="q1:Q", y2="q3:Q", tooltip=tip)
+           + base.mark_tick(color="white", size=14, thickness=2).encode(y="median:Q", tooltip=tip))
+    st.altair_chart(box.properties(height=320, title="Price (average daily rate) by month and hotel: "
+                                                     "box = middle 50%, line = 5th to 95th percentile"), width="stretch")
 
 with tab3:
     c1, c2 = st.columns(2)
@@ -147,5 +162,6 @@ with tab5:
     st.markdown("**Data sample**")
     st.dataframe(f.drop(columns=["arrival_period", "arrival_month_num", "status"]).head(300), width="stretch",
                  height=300)
-    st.download_button("⬇️ Download the filtered data (CSV)", f.to_csv(index=False).encode(), "bookings_filtered.csv")
+    if st.button("Prepare the filtered data as CSV"):
+        st.download_button("⬇️ Download the filtered data (CSV)", f.to_csv(index=False).encode(), "bookings_filtered.csv")
 footer()

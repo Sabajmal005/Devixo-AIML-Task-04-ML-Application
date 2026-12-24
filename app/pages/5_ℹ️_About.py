@@ -1,6 +1,11 @@
 """About page: dataset, method, limitations and author."""
 import streamlit as st
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # app/ folder, for "common"
+
 from common import footer, get_meta, setup_page
 
 setup_page("About", "ℹ️")

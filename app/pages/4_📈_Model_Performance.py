@@ -6,6 +6,11 @@ import streamlit as st
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, precision_score, recall_score,
                              roc_auc_score, roc_curve)
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # app/ folder, for "common"
+
 from common import footer, get_csv, get_meta, model_label, setup_page
 
 setup_page("Model Performance", "📈")
@@ -78,10 +83,23 @@ c1.altair_chart((heat.mark_rect().encode(color=alt.Color("n:Q", scale=alt.Scale(
 tn, fp, fn, tp = cm.ravel()
 c1.caption(f"Caught {tp:,} of {tp + fn:,} cancellations; {fp:,} kept bookings flagged by mistake.")
 
-grid = np.round(np.arange(0.05, 0.96, 0.01), 2)
-curve = pd.DataFrame([{"threshold": g, "Precision": precision_score(y, p >= g, zero_division=0),
-                       "Recall": recall_score(y, p >= g), "F1 score": f1_score(y, p >= g)} for g in grid])
-curve = curve.melt("threshold", var_name="metric", value_name="score")
+
+
+@st.cache_data
+def threshold_curve(key):
+    """Precision, recall and F1 for thresholds 0.05..0.95, vectorised with NumPy (fast on small cloud CPUs)."""
+    prob = preds[key].values[:, None]
+    grid = np.round(np.arange(0.05, 0.96, 0.01), 2)
+    pr = prob >= grid
+    tp = (pr & (y[:, None] == 1)).sum(0)
+    prec = np.where(pr.sum(0) > 0, tp / np.maximum(pr.sum(0), 1), 0)
+    rec = tp / (y == 1).sum()
+    f1 = np.where(prec + rec > 0, 2 * prec * rec / np.maximum(prec + rec, 1e-9), 0)
+    return pd.DataFrame({"threshold": grid, "Precision": prec, "Recall": rec, "F1 score": f1}).melt(
+        "threshold", var_name="metric", value_name="score")
+
+
+curve = threshold_curve(key)
 lines = alt.Chart(curve).mark_line().encode(x=alt.X("threshold:Q", title="Threshold"),
                                             y=alt.Y("score:Q", title="Score"),
                                             color=alt.Color("metric:N", scale=alt.Scale(
@@ -94,12 +112,20 @@ c2.altair_chart((lines + rule).properties(height=300, title="Precision, recall a
 
 # 3. ROC curves ---------------------------------------------------------------------------------
 st.subheader("ROC curves of all tuned models")
-roc_rows = []
-for k in keys:
-    fpr, tpr, _ = roc_curve(y, preds[k].values)
-    idx = np.linspace(0, len(fpr) - 1, 300).astype(int)
-    auc = meta["models"][k]["test_metrics"]["ROC-AUC"]
-    roc_rows.append(pd.DataFrame({"FPR": fpr[idx], "TPR": tpr[idx], "Model": f"{names[k]} (AUC {auc:.3f})"}))
+
+
+@st.cache_data
+def roc_table():
+    rows = []
+    for k in keys:
+        fpr, tpr, _ = roc_curve(y, preds[k].values)
+        idx = np.linspace(0, len(fpr) - 1, 300).astype(int)
+        auc = meta["models"][k]["test_metrics"]["ROC-AUC"]
+        rows.append(pd.DataFrame({"FPR": fpr[idx], "TPR": tpr[idx], "Model": f"{names[k]} (AUC {auc:.3f})"}))
+    return rows
+
+
+roc_rows = roc_table()
 roc_df = pd.concat(roc_rows)
 diag = alt.Chart(pd.DataFrame({"x": [0, 1], "y": [0, 1]})).mark_line(strokeDash=[4, 4], color="grey").encode(x="x",
                                                                                                            y="y")
