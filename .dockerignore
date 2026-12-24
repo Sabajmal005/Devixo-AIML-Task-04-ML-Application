@@ -1,0 +1,6 @@
+.git
+notebook/
+report/
+images/
+dataset/hotel_bookings.csv
+__pycache__/

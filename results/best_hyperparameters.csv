@@ -1,0 +1,6 @@
+Model,Search,Combinations tested,Time (s),Best CV F1,Best parameters
+Logistic Regression,GridSearchCV,10,11,0.6623,"C=0.1, class_weight=balanced"
+Decision Tree,GridSearchCV,40,29,0.662,"criterion=entropy, max_depth=15, min_samples_leaf=30"
+Random Forest,RandomizedSearchCV,10,98,0.7171,"n_estimators=150, min_samples_leaf=4, max_features=sqrt, max_depth=24, class_weight=balanced_subsample"
+Gradient Boosting (HistGB),RandomizedSearchCV,20,104,0.7138,"class_weight=balanced, l2_regularization=0.0054, learning_rate=0.0604, max_iter=221, max_leaf_nodes=108, min_samples_leaf=58"
+XGBoost,RandomizedSearchCV,25,86,0.718,"colsample_bytree=0.8084, gamma=0.5309, learning_rate=0.0561, max_depth=9, min_child_weight=7, n_estimators=523, scale_pos_weight=2, subsample=0.9046"
