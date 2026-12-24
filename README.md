@@ -5,7 +5,7 @@
 **Author:** Saba Ahmad
 
 **🌐 Live app:** <https://devixo-aiml-task-04-ml-application-akayhh5p7wtrk4zjhbovk5.streamlit.app/>  
-**Repository:** <https://github.com/hafizzohaibaslam/Devixo-AIML-Task-04-ML-Application>
+**Repository:** <https://github.com/Sabajmal005/Devixo-AIML-Task-04-ML-Application>
 
 ---
 
@@ -153,7 +153,7 @@ docker run -p 8501:8501 hotel-cancel            # http://localhost:8501
 ```bash
 git init && git add . && git commit -m "Task 04: hotel cancellation prediction app"
 git branch -M main
-git remote add origin https://github.com/hafizzohaibaslam/Devixo-AIML-Task-04-ML-Application.git
+git remote add origin https://github.com/Sabajmal005/Devixo-AIML-Task-04-ML-Application.git
 git push -u origin main
 ```
 
